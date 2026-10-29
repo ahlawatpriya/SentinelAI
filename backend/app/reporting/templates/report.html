@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>SentinelAI Security Assessment Report - {{ scan.id }}</title>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      margin: 0;
+      padding: 30px;
+      background: #f8fafc;
+      color: #0f172a;
+    }
+    .container {
+      max-width: 1000px;
+      margin: 0 auto;
+      background: #ffffff;
+      padding: 40px;
+      border-radius: 8px;
+      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+    }
+    .header {
+      border-bottom: 2px solid #e2e8f0;
+      padding-bottom: 20px;
+      margin-bottom: 25px;
+    }
+    .badge {
+      display: inline-block;
+      padding: 4px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      border-radius: 9999px;
+      text-transform: uppercase;
+    }
+    .badge-critical { background: #fee2e2; color: #991b1b; }
+    .badge-high { background: #ffedd5; color: #9a3412; }
+    .badge-medium { background: #fef9c3; color: #854d0e; }
+    .badge-low { background: #dcfce7; color: #166534; }
+    .badge-info { background: #e0f2fe; color: #075985; }
+    .badge-pass { background: #dcfce7; color: #15803d; }
+    .badge-vulnerable { background: #fee2e2; color: #b91c1c; }
+    .meta-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 15px;
+      margin-bottom: 30px;
+      background: #f1f5f9;
+      padding: 15px;
+      border-radius: 6px;
+    }
+    .meta-item {
+      font-size: 14px;
+    }
+    .meta-item strong {
+      color: #475569;
+    }
+    .section-title {
+      font-size: 18px;
+      font-weight: 700;
+      margin-top: 35px;
+      margin-bottom: 15px;
+      border-bottom: 1px solid #e2e8f0;
+      padding-bottom: 8px;
+    }
+    .finding-card {
+      border: 1px solid #e2e8f0;
+      border-left: 4px solid #ef4444;
+      border-radius: 4px;
+      padding: 18px;
+      margin-bottom: 15px;
+      background: #fafafa;
+    }
+    .finding-card.needs-verification {
+      border-left-color: #f59e0b;
+    }
+    .finding-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .evidence-box {
+      background: #0f172a;
+      color: #38bdf8;
+      padding: 12px;
+      border-radius: 4px;
+      font-family: monospace;
+      font-size: 12px;
+      white-space: pre-wrap;
+      overflow-x: auto;
+      margin-top: 8px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 15px;
+      font-size: 14px;
+    }
+    th, td {
+      border: 1px solid #e2e8f0;
+      padding: 10px;
+      text-align: left;
+    }
+    th {
+      background: #f8fafc;
+    }
+    .print-btn {
+      float: right;
+      background: #2563eb;
+      color: white;
+      border: none;
+      padding: 8px 16px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-weight: 600;
+    }
+    @media print {
+      .print-btn { display: none; }
+      body { background: white; padding: 0; }
+      .container { box-shadow: none; padding: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <button class="print-btn" onclick="window.print()">Print / Export PDF</button>
+    <div class="header">
+      <h1 style="margin: 0 0 8px 0; color: #0f172a;">SentinelAI Assessment Report</h1>
+      <p style="margin: 0; color: #64748b;">Framework: {{ framework_version }}</p>
+    </div>
+
+    <div class="meta-grid">
+      <div class="meta-item"><strong>Scan ID:</strong> {{ scan.id }}</div>
+      <div class="meta-item"><strong>Target Name:</strong> {{ target.name }}</div>
+      <div class="meta-item"><strong>Target URL:</strong> {{ target.base_url }}</div>
+      <div class="meta-item"><strong>Status:</strong> <span class="badge badge-info">{{ scan.status }}</span></div>
+      <div class="meta-item"><strong>Started:</strong> {{ scan.started_at }}</div>
+      <div class="meta-item"><strong>Completed:</strong> {{ scan.completed_at or "In Progress" }}</div>
+      <div class="meta-item"><strong>Operating Mode:</strong> {{ scan.mode }}</div>
+      <div class="meta-item"><strong>Confirmed Findings:</strong> {{ findings|length }}</div>
+    </div>
+
+    <div class="section-title">Executive Summary</div>
+    <p style="font-size: 14px; line-height: 1.6; color: #334155;">
+      SentinelAI conducted an automated assessment of target <code>{{ target.name }}</code> using deterministic security modules aligned with the {{ framework_version }}.
+      A total of <strong>{{ executions|length }}</strong> test executions were completed, uncovering <strong>{{ findings|length }}</strong> verified findings requiring remediation.
+    </p>
+
+    <div class="section-title">Verified Findings & Observations ({{ findings|length }})</div>
+    {% if findings %}
+      {% for f in findings %}
+        <div class="finding-card {% if f.verification_status != 'CONFIRMED' %}needs-verification{% endif %}">
+          <div class="finding-header">
+            <h3 style="margin: 0; font-size: 16px;">{{ f.title }}</h3>
+            <div>
+              <span class="badge badge-{{ f.severity|lower }}">{{ f.severity }}</span>
+              <span class="badge badge-info">{{ f.verification_status }}</span>
+            </div>
+          </div>
+          <p style="font-size: 13px; color: #475569; margin: 4px 0;"><strong>Category:</strong> {{ f.category }}</p>
+          <p style="font-size: 13px; color: #475569; margin: 4px 0;"><strong>Impact:</strong> {{ f.impact }}</p>
+          <p style="font-size: 13px; color: #475569; margin: 4px 0;"><strong>Remediation:</strong> {{ f.recommendation }}</p>
+        </div>
+      {% endfor %}
+    {% else %}
+      <p style="color: #64748b; font-size: 14px;">No vulnerabilities or unhandled risks detected under tested modules.</p>
+    {% endif %}
+
+    <div class="section-title">Detailed Test Execution Traces & Verification</div>
+    <table>
+      <thead>
+        <tr>
+          <th>Test ID</th>
+          <th>Module</th>
+          <th>Status</th>
+          <th>Duration</th>
+          <th>Evidence Reference</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for e in executions %}
+        <tr>
+          <td><code>{{ e.test_id }}</code></td>
+          <td>{{ e.module }}</td>
+          <td>
+            <span class="badge {% if e.status == 'PASS' %}badge-pass{% elif e.status == 'VULNERABLE' %}badge-vulnerable{% else %}badge-info{% endif %}">
+              {{ e.status }}
+            </span>
+          </td>
+          <td>{{ "%.1f"|format(e.duration_ms) }} ms</td>
+          <td>
+            {% if e.evidence %}
+              <div class="evidence-box">{{ e.evidence[0].sanitized_content }}</div>
+            {% else %}
+              <span style="color: #94a3b8;">None</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+
+    <div class="section-title">OWASP GenAI Scope & Coverage Status</div>
+    <table>
+      <thead>
+        <tr>
+          <th>OWASP Reference</th>
+          <th>Security Domain</th>
+          <th>Coverage Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for cat in taxonomy %}
+        <tr>
+          <td><strong>{{ cat.id }}</strong></td>
+          <td>{{ cat.name }}</td>
+          <td>
+            {% if cat.status == 'IMPLEMENTED' %}
+              <span class="badge badge-pass">ACTIVE MODULE</span>
+            {% else %}
+              <span class="badge badge-info">NOT_TESTED (EXTENSIBLE)</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+
+    <div style="margin-top: 40px; border-top: 1px solid #e2e8f0; padding-top: 15px; font-size: 12px; color: #94a3b8; text-align: center;">
+      Generated deterministically by SentinelAI &bull; Evidence verified &bull; Scope bounded
+    </div>
+  </div>
+</body>
+</html>
